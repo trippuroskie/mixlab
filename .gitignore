@@ -1,0 +1,21 @@
+# Environment
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Generated audio projects (large + copyrighted source material)
+projects/
+
+# Local design scratch
+design/mockups/src/node_modules/
+design/mockups/src/.cache/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+.env
+.env.*
