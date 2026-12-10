@@ -8,7 +8,9 @@
 [![MCP](https://img.shields.io/badge/MCP-38%20tools-0ea5e9?style=flat-square)](#connect-an-agent-mcp)
 
 <p align="center">
-  <img src="docs/assets/mix.jpg" alt="MixLab's Mix view: two decks with jog wheels, stem buttons, a centre mixer and beat-aligned waveforms" width="900" />
+  <img src="docs/assets/blend.gif" alt="MixLab's Mix view running a 4-bar stem blend from deck A into deck B: the new song's drums come in, the bass swaps over and the old deck fades out, on beat" width="900" />
+  <br />
+  <sub>A 4-bar <code>blend</code> from deck A into deck B, scheduled on the beat by one agent tool call.</sub>
 </p>
 
 > **For music you have the right to use.** MixLab runs entirely on your computer and is meant for
