@@ -15,9 +15,9 @@ import soundfile as sf
 from pedalboard import Compressor, HighpassFilter, Limiter, Pedalboard, Reverb, time_stretch
 from pedalboard.io import AudioFile
 
-from stem_remix.analyzer import SegmentInfo, TrackAnalysis, analyze_track
-from stem_remix.downloader import TrackSource, ingest_audio, slugify
-from stem_remix.separator import (
+from mixlab.analyzer import SegmentInfo, TrackAnalysis, analyze_track
+from mixlab.downloader import TrackSource, ingest_audio, slugify
+from mixlab.separator import (
     DEFAULT_SIX_STEM_MODEL,
     DEFAULT_VOCAL_MODEL,
     SeparationResult,
@@ -399,7 +399,7 @@ def create_mashup(
     on_step=None,
 ) -> Tuple[Path, MashupPlan, Path, Optional[Path]]:
     """Build a tempo-, key-, and chorus-aligned mashup Artcraft (.scraft) project + preview audio."""
-    from stem_remix.scraft_exporter import export_mashup_scraft
+    from mixlab.scraft_exporter import export_mashup_scraft
 
     def notify(msg: str) -> None:
         if on_step:

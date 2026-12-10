@@ -67,21 +67,26 @@ class WaveformCanvas extends HTMLElement {
     }
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.clearRect(0, 0, width, height);
-    context.strokeStyle = "#ffffff14";
+    context.strokeStyle = "#ffffff10";
     context.beginPath();
     context.moveTo(0, height / 2 + 0.5);
     context.lineTo(width, height / 2 + 0.5);
     context.stroke();
     const peaks = this._peaks;
     if (!peaks.length) return;
-    context.fillStyle = getComputedStyle(this).getPropertyValue("--track-color").trim();
-    for (let x = 0; x < width; x += 1.55) {
+    const color = getComputedStyle(this).getPropertyValue("--track-color").trim();
+    context.fillStyle = color;
+    // Quiet stretches keep a thin line in the track colour, like the reference.
+    context.globalAlpha = this._muted ? 0.22 : 0.45;
+    context.fillRect(0, height / 2 - 0.5, width, 1);
+    const played = width * this._progress;
+    for (let x = 0; x < width; x += 1.25) {
       const index = Math.floor(x / width * peaks.length);
       const magnitude = Math.max(peaks[index] || 0, peaks[index + 1] || 0);
       if (magnitude < 0.014) continue;
-      const amplitude = Math.min(height - 3, Math.pow(magnitude, 0.84) * (height - 8));
-      context.globalAlpha = this._muted ? 0.36 : x < width * this._progress ? 0.96 : 0.73;
-      context.fillRect(x, (height - amplitude) / 2, 1.06, Math.max(0.75, amplitude));
+      const amplitude = Math.min(height - 4, Math.pow(magnitude, 0.8) * (height - 10));
+      context.globalAlpha = this._muted ? 0.4 : x < played ? 1 : 0.88;
+      context.fillRect(x, (height - amplitude) / 2, 1, Math.max(1, amplitude));
     }
     context.globalAlpha = 1;
   }

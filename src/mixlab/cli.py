@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 from typing import List, Optional
@@ -11,18 +12,18 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from stem_remix.analyzer import analyze_track, prepare_daw_stems
-from stem_remix.downloader import ingest_audio
-from stem_remix.scraft_exporter import export_scraft_project
-from stem_remix.separator import (
+from mixlab.analyzer import analyze_track, prepare_daw_stems
+from mixlab.downloader import ingest_audio
+from mixlab.scraft_exporter import export_scraft_project
+from mixlab.separator import (
     DEFAULT_SIX_STEM_MODEL,
     DEFAULT_VOCAL_MODEL,
     separate_track,
 )
 
 app = typer.Typer(
-    name="stem-remix",
-    help="Apple Silicon MLX stem extraction, beat/structure analysis, and Artcraft (.scraft) project builder.",
+    name="mixlab",
+    help="MixLab: extract stems on Apple Silicon, mix them on two decks in the browser, and let AI agents DJ over MCP.",
     add_completion=False,
 )
 console = Console()
@@ -208,10 +209,10 @@ def mashup(
     mode: str = typer.Option("pro", "--mode", "-m", help="Extraction mode if downloading new URLs: 'studio', 'pro', or 'fast'"),
 ) -> None:
     """Create a tempo-, key-, and chorus-aligned mashup Artcraft (.scraft) project from two songs."""
-    from stem_remix.mashup import create_mashup
+    from mixlab.mashup import create_mashup
 
     t0 = time.perf_counter()
-    console.rule("[bold magenta]Stem Remix Mashup Builder[/bold magenta]")
+    console.rule("[bold magenta]MixLab Mashup Builder[/bold magenta]")
     scraft_path, plan, preview_wav, chorus_mp3 = create_mashup(
         vocal_source=vocal_source,
         inst_source=inst_source,
@@ -247,7 +248,7 @@ def ui(
 ) -> None:
     """Launch the local component Web UI to audition original songs alongside extracted stems."""
     import webbrowser
-    from stem_remix.server import create_server
+    from mixlab.server import create_server
 
     srv = create_server(projects_dir=projects_dir.resolve(), host=host, port=port)
     bound_port = srv.server_address[1]
@@ -255,8 +256,9 @@ def ui(
     port_note = f" [dim](requested {port} was busy)[/dim]" if bound_port != port else ""
     console.print(
         Panel.fit(
-            f"[bold cyan]Stem Remix Studio Web UI[/bold cyan]\n"
+            f"[bold cyan]MixLab Web UI[/bold cyan]\n"
             f"URL:      [bold]{url}[/bold]{port_note}\n"
+            f"Mix:      [bold]{url}/#mix[/bold]\n"
             f"Projects: {projects_dir.resolve()}\n"
             f"Press [bold]Ctrl+C[/bold] to stop.",
             border_style="cyan",
@@ -265,7 +267,7 @@ def ui(
     if open_soundcraft is not None:
         scraft_target = open_soundcraft.expanduser().resolve()
         if scraft_target.exists():
-            from stem_remix.soundcraft import launch_soundcraft
+            from mixlab.soundcraft import launch_soundcraft
 
             launch_soundcraft(scraft_target)
     if open_browser:
@@ -273,8 +275,21 @@ def ui(
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        console.print("\n[dim]Shutting down Stem Remix Web UI.[/dim]")
+        console.print("\n[dim]Shutting down MixLab Web UI.[/dim]")
         srv.shutdown()
+
+
+@app.command("mcp")
+def mcp(
+    projects_dir: Path = typer.Option(Path("projects"), "--projects-dir", "-p", help="Folder containing extracted stem/mashup projects"),
+    host: str = typer.Option("127.0.0.1", "--host", help="UI server host"),
+    port: int = typer.Option(8780, "--port", help="UI server port: reuses a running MixLab server there, or starts one"),
+    mixer_only: bool = typer.Option(False, "--mixer-only", help="Offer only mixing tools (no extraction or Spotify), as in benchmark runs"),
+) -> None:
+    """Run MixLab as an MCP server over stdio so agents (e.g. Claude Code) can mix live in the browser."""
+    from mixlab.mcp_server import run
+
+    run(projects_dir=projects_dir, host=host, port=port, mixer_only=mixer_only)
 
 
 @app.command("spotify-liked")
@@ -286,7 +301,7 @@ def spotify_liked(
     dereverb: bool = typer.Option(True, "--dereverb/--no-dereverb", help="Run RoFormer vocal dereverb"),
 ) -> None:
     """List (and optionally extract) your recently liked songs from the local Spotify desktop cache."""
-    from stem_remix.spotify_local import get_recently_liked_tracks
+    from mixlab.spotify_local import get_recently_liked_tracks
 
     tracks = get_recently_liked_tracks(limit=limit)
     table = Table(title="Recently Liked Songs (Local Spotify Cache)", header_style="bold green")
@@ -328,7 +343,7 @@ def benchmark(
 ) -> None:
     """Run reproducible cSDR / SIR / Silent-Floor / Air / Null-Residual stem benchmarks."""
     import json
-    from stem_remix.benchmark import (
+    from mixlab.benchmark import (
         build_dense_club_fixture,
         build_ground_truth_house_fixture,
         build_real_house_excerpt,
@@ -428,6 +443,116 @@ def models(
             if count >= limit:
                 break
     console.print(table)
+
+
+mixbench_app = typer.Typer(help="MixBench: have AI agents DJ in MixLab under identical conditions and record each mix for comparison.", no_args_is_help=True)
+app.add_typer(mixbench_app, name="mixbench")
+
+
+@mixbench_app.command("run")
+def mixbench_run(
+    entries: List[str] = typer.Option([], "--entry", "-e", help="agent:model to compare, repeatable (e.g. -e claude:opus -e codex:gpt-5.1; 'codex' alone = its default model)"),
+    agent: Optional[str] = typer.Option(None, "--agent", "-a", help="Shorthand: one agent CLI ('claude' or 'codex'), combined with each --model"),
+    models: List[str] = typer.Option([], "--model", "-m", help="With --agent: model(s) to run"),
+    mode: str = typer.Option("handoff", "--mode", help="'handoff' (short: mix out of a song that is about to end) or 'set' (one long continuous set)"),
+    tasks: int = typer.Option(3, "--tasks", "-t", help="handoff: how many handoffs per entry (each a different song)"),
+    lead: float = typer.Option(90.0, "--lead", help="handoff: seconds left in the playing song when the agent starts"),
+    tail: float = typer.Option(25.0, "--tail", help="handoff: seconds to keep recording after the song would have ended"),
+    minutes: float = typer.Option(15.0, "--minutes", help="set: length of the set in real time"),
+    runs: int = typer.Option(1, "--runs", "-n", help="Repeat everything this many times (mixes vary, so 3+ is fairer)"),
+    sequential: bool = typer.Option(False, "--sequential", help="Run entries one after another instead of side by side"),
+    songs: int = typer.Option(12, "--songs", help="Size of the song pool the agent can pick from"),
+    pool: Optional[str] = typer.Option(None, "--pool", help="Comma-separated project ids to use as the pool instead of a seeded pick"),
+    opener: Optional[str] = typer.Option(None, "--opener", help="Project id to start with (default: first in the pool)"),
+    seed: int = typer.Option(0, "--seed", help="Seed for the pool pick; same library + same seed = same pool and openers"),
+    prompt_file: Optional[Path] = typer.Option(None, "--prompt-file", help="set: custom prompt; may use {minutes} and {opener}"),
+    projects_dir: Path = typer.Option(Path("projects"), "--projects-dir", "-p", help="Folder containing extracted projects"),
+    out_dir: Path = typer.Option(Path("bench/runs"), "--out", "-o", help="Where results are written"),
+    port: int = typer.Option(8790, "--port", help="First port for the private MixLab servers (each entry uses its own)"),
+    headed: bool = typer.Option(False, "--headed", help="Show the browsers (and play the audio) instead of running headless"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Print the pool, tasks and agent commands, then stop"),
+) -> None:
+    """Run agents/models through the same timed DJ tasks and save audio + timeline for each."""
+    import tempfile
+
+    from mixlab.bench import SET_PROMPT, BenchConfig, Entry, agent_command, choose_pool, handoff_tasks, run_bench, set_task
+    from mixlab.server import _list_projects
+
+    try:
+        chosen_entries = [Entry.parse(e) for e in entries]
+        if agent:
+            chosen_entries += [Entry.parse(f"{agent}:{m}") for m in models] or [Entry.parse(agent)]
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc))
+    if not chosen_entries:
+        raise typer.BadParameter("Name at least one entry, e.g. --entry claude:sonnet --entry codex")
+    if mode not in ("handoff", "set"):
+        raise typer.BadParameter("--mode must be 'handoff' or 'set'")
+
+    library = _list_projects(projects_dir.resolve())
+    chosen = [p.strip() for p in pool.split(",")] if pool else choose_pool(library, songs, seed, opener)
+    known = {p["id"] for p in library}
+    missing = [p for p in chosen if p not in known]
+    if missing:
+        raise typer.BadParameter(f"Not in the library: {', '.join(missing)}")
+    if opener and opener in chosen:
+        chosen = [opener] + [p for p in chosen if p != opener]
+    if mode == "handoff":
+        task_list = handoff_tasks(chosen, library, tasks, lead, tail)
+    else:
+        task_list = [set_task(chosen, library, minutes, prompt_file.read_text() if prompt_file else SET_PROMPT)]
+    repo_dir = Path(__file__).resolve().parents[2]
+
+    info = {p["id"]: p for p in library}
+    openers = {t.opener for t in task_list}
+    table = Table(title=f"MixBench pool (seed {seed})", header_style="bold cyan")
+    for col, just in (("#", "right"), ("Project", "left"), ("BPM", "right"), ("Key", "left")):
+        table.add_column(col, justify=just)
+    for i, pid in enumerate(chosen, 1):
+        p = info[pid]
+        table.add_row(str(i) + (" ▶" if pid in openers else ""), p.get("title") or pid, f"{p.get('bpm') or 0:.0f}", str(p.get("key") or ""))
+    console.print(table)
+    per_entry = sum(t.seconds for t in task_list) * runs
+    console.print(
+        f"[bold]{len(chosen_entries)} entr{'y' if len(chosen_entries) == 1 else 'ies'}[/bold] "
+        f"({', '.join(e.label for e in chosen_entries)}) × {len(task_list)} task{'s' if len(task_list) != 1 else ''} × {runs} run{'s' if runs != 1 else ''} · "
+        f"about {per_entry * (1 if not sequential else len(chosen_entries)) / 60 + 0.5 * len(task_list) * runs:.0f} min "
+        f"{'side by side' if not sequential and len(chosen_entries) > 1 else ''}"
+    )
+
+    if dry_run:
+        mcp = ["--directory", str(repo_dir), "run", "mixlab", "mcp", "--mixer-only", "--port", str(port)]
+        for t in task_list:
+            console.print(f"[bold]{t.name}[/bold] opener {info[t.opener].get('title')} · {t.seconds:.0f} s" + (f" · starts {t.start_left:.0f} s before the end" if t.start_left else ""))
+        console.print(f"[dim]{task_list[0].prompt}[/dim]")
+        for e in chosen_entries:
+            console.print(f"[bold]{e.label}:[/bold] {' '.join(agent_command(e, '<prompt>', mcp, Path(tempfile.mkdtemp())))}")
+        return
+
+    cfg = BenchConfig(projects_dir=projects_dir, out_dir=out_dir, port=port, headed=headed)
+    root = run_bench(chosen_entries, task_list, runs, chosen, cfg, repo_dir, parallel=not sequential)
+    results = json.loads((root / "results.json").read_text())
+
+    summary = Table(title="MixBench results", header_style="bold cyan")
+    for col in ("Entry", "Task", "Calls", "Errors", "First move", "Songs loaded", "Agent quit", "Cost"):
+        summary.add_column(col)
+    for r in sorted(results, key=lambda r: (r["entry"], r["run"], r["task"])):
+        usage = r.get("usage") or {}
+        cost = f"${usage['cost_usd']:.3f}" if usage.get("cost_usd") is not None else (
+            f"{(usage.get('input_tokens') or 0) // 1000}k in / {(usage.get('output_tokens') or 0) // 1000}k out" if usage else "")
+        summary.add_row(
+            r["entry"], r["task"] + (f" r{r['run']}" if runs > 1 else ""),
+            "[red]failed[/red]" if r.get("error") or (r.get("agent_error") and not r.get("tool_calls")) else str(r.get("tool_calls", 0)), str(r.get("tool_errors", 0)),
+            f"{r['first_call_s']:.0f} s" if r.get("first_call_s") is not None else "—",
+            str(len(r.get("songs_loaded") or [])),
+            f"{r['agent_exited_s']:.0f} s" if r.get("agent_exited_s") is not None else "ran to the end",
+            cost,
+        )
+    console.print(summary)
+    for r in results:
+        if r.get("error") or r.get("agent_error"):
+            console.print(f"[red]{r['entry']} {r['task']}:[/red] {r.get('error') or r.get('agent_error')}")
+    console.print(f"[green]Saved[/green] {root}")
 
 
 if __name__ == "__main__":

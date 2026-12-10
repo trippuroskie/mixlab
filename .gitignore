@@ -19,3 +19,6 @@ design/mockups/src/.cache/
 .vscode/
 .env
 .env.*
+
+# MixBench recordings (large, and they contain the songs)
+bench/runs/

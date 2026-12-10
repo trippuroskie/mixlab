@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
-from stem_remix.analyzer import TrackAnalysis, analyze_track, prepare_daw_stems
-from stem_remix.downloader import TrackSource, ingest_audio, is_url
-from stem_remix.scraft_exporter import export_scraft_project
-from stem_remix.separator import (
+from mixlab.analyzer import TrackAnalysis, analyze_track, prepare_daw_stems
+from mixlab.downloader import TrackSource, ingest_audio, is_url
+from mixlab.scraft_exporter import export_scraft_project
+from mixlab.separator import (
     DEFAULT_SIX_STEM_MODEL,
     DEFAULT_VOCAL_MODEL,
     SeparationResult,

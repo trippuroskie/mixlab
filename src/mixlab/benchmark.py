@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -13,18 +14,27 @@ import soundfile as sf
 from scipy import signal
 
 
-SAMPLES_DIR = Path("/Users/trippuroskie/Desktop/projects-new/artcraft/audio/samples")
-BUNT_VOCAL_PATH = Path(
-    "/Users/trippuroskie/Desktop/projects-new/stem-remix/projects/"
-    "bunt_the_temper_trap_what_if_you_fly_sweet_disposition_87bpm/Audio Files/vocals_dry.wav"
-)
-ANTIDOTE_RAW_PATH = Path(
-    "/Users/trippuroskie/Desktop/projects-new/stem-remix/projects/"
-    "_work/downloads/murmur_tooth_lars_moston_antidote_chris_luno_remix.wav"
-)
+# Benchmark inputs live outside the repo (the fixture samples and the real tracks are not ours to ship).
+# Point at your own copies with these environment variables; the defaults are relative to the checkout.
+_REPO = Path(__file__).resolve().parents[2]
+SAMPLES_DIR = Path(os.environ.get("MIXLAB_BENCHMARK_SAMPLES", _REPO / "benchmark_samples"))
+_PROJECTS = Path(os.environ.get("MIXLAB_PROJECTS_DIR", _REPO / "projects"))
+BUNT_VOCAL_PATH = Path(os.environ.get(
+    "MIXLAB_BENCHMARK_VOCAL",
+    _PROJECTS / "bunt_the_temper_trap_what_if_you_fly_sweet_disposition_87bpm" / "Audio Files" / "vocals_dry.wav",
+))
+ANTIDOTE_RAW_PATH = Path(os.environ.get(
+    "MIXLAB_BENCHMARK_REAL_TRACK",
+    _PROJECTS / "_work" / "downloads" / "murmur_tooth_lars_moston_antidote_chris_luno_remix.wav",
+))
 
 
 def _read_resample_stereo(path: Path, target_sr: int = 44100) -> np.ndarray:
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Benchmark input not found: {path}. Set MIXLAB_BENCHMARK_SAMPLES (fixture samples folder), "
+            "MIXLAB_BENCHMARK_VOCAL and MIXLAB_BENCHMARK_REAL_TRACK to your own files."
+        )
     data, sr = sf.read(str(path), dtype="float32", always_2d=True)
     if data.shape[1] == 1:
         data = np.repeat(data, 2, axis=1)

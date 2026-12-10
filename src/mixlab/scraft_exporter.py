@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from stem_remix.analyzer import SegmentInfo, TrackAnalysis
-from stem_remix.downloader import TrackSource
-from stem_remix.separator import SeparationResult
+from mixlab.analyzer import SegmentInfo, TrackAnalysis
+from mixlab.downloader import TrackSource
+from mixlab.separator import SeparationResult
 
 # Canonical DAW ordering, display names, RGB colors, and default mute states
 STEM_TRACK_SPECS = [

@@ -56,7 +56,7 @@ def _yt_dlp_bin() -> str:
         return str(venv_bin)
     found = shutil.which("yt-dlp")
     if not found:
-        raise RuntimeError("yt-dlp not found. Install it or run inside the stem-remix uv environment.")
+        raise RuntimeError("yt-dlp not found. Install it or run inside the mixlab uv environment.")
     return found
 
 

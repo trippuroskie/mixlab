@@ -1,0 +1,1654 @@
+[
+  {
+    "name": "get_state",
+    "description": "Read both decks and the mixer: what is loaded, playing position (bar and beat), BPM, key, sync, loops, stems, the current and next song section, mixer knob positions, and any scheduled actions or fades. Call this before deciding.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "list_tracks",
+    "description": "List the songs in the library that can be loaded onto a deck, with BPM and key.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "load_track",
+    "description": "Load a song onto a deck (the deck must be stopped). Waits until the stems are loaded.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "project_id": {
+          "type": "string",
+          "description": "project_id from list_tracks"
+        }
+      },
+      "required": [
+        "deck",
+        "project_id"
+      ]
+    }
+  },
+  {
+    "name": "play",
+    "description": "Start a deck. With sync on it lands in phase with the other deck. Use at:\"next_bar\" or \"next_phrase\" to start on the beat.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck"
+      ]
+    }
+  },
+  {
+    "name": "pause",
+    "description": "Stop a deck, now or on a beat.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck"
+      ]
+    }
+  },
+  {
+    "name": "seek",
+    "description": "Move a deck's playhead to a bar number, a named section (e.g. \"chorus\", first match at or after `from_bar`), or seconds.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "bar": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "section": {
+          "type": "string"
+        },
+        "from_bar": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck"
+      ]
+    }
+  },
+  {
+    "name": "sync",
+    "description": "Turn sync on or off for a deck. On: the deck follows the other deck's tempo and bar phase (if this deck is playing and the other is stopped, the other deck follows instead).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "deck",
+        "on"
+      ]
+    }
+  },
+  {
+    "name": "set_tempo",
+    "description": "Set a deck's tempo by target BPM or by percent change (turns its sync off).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "bpm": {
+          "type": "number",
+          "minimum": 40,
+          "maximum": 250
+        },
+        "percent": {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "deck"
+      ]
+    }
+  },
+  {
+    "name": "set_loop",
+    "description": "Loop the current beats on a deck (beats: 1, 2, 4, 8, 16 or 0.25/0.5/32), or beats 0 to release the loop.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "beats": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck",
+        "beats"
+      ]
+    }
+  },
+  {
+    "name": "hot_cue",
+    "description": "Hot cues 1-4: \"set\" marks the current beat, \"jump\" plays from it, \"clear\" removes it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "cue": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "set",
+            "jump",
+            "clear"
+          ]
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck",
+        "cue",
+        "action"
+      ]
+    }
+  },
+  {
+    "name": "set_stems",
+    "description": "Control a deck's stems (vocals, melody, bass, drums): mute (true = silent), solo, and level (0-1, can fade over `beats`). Example: bring in only drums: {mute:{vocals:true,melody:true,bass:true,drums:false}}.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "mute": {
+          "type": "object",
+          "properties": {
+            "vocals": {
+              "type": "boolean"
+            },
+            "melody": {
+              "type": "boolean"
+            },
+            "bass": {
+              "type": "boolean"
+            },
+            "drums": {
+              "type": "boolean"
+            }
+          },
+          "description": "Per stem: vocals, melody, bass, drums"
+        },
+        "solo": {
+          "type": "object",
+          "properties": {
+            "vocals": {
+              "type": "boolean"
+            },
+            "melody": {
+              "type": "boolean"
+            },
+            "bass": {
+              "type": "boolean"
+            },
+            "drums": {
+              "type": "boolean"
+            }
+          },
+          "description": "Per stem: vocals, melody, bass, drums"
+        },
+        "level": {
+          "type": "object",
+          "properties": {
+            "vocals": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "melody": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "bass": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "drums": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "description": "Per stem level 0-1"
+        },
+        "beats": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 256,
+          "description": "Fade to the new value over this many beats (0 = instant)"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck"
+      ]
+    }
+  },
+  {
+    "name": "set_eq",
+    "description": "Set a deck's EQ (high, mid, low) and/or gain, optionally fading over `beats`. A classic blend swaps lows: cut low on the incoming deck, then swap at a phrase.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "high": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "High: -1 = full cut, 0 = flat, 1 = full boost"
+        },
+        "mid": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Mid: -1 = full cut, 0 = flat, 1 = full boost"
+        },
+        "low": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Low: -1 = full cut, 0 = flat, 1 = full boost"
+        },
+        "gain": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Gain (±12 dB): -1 = full cut, 0 = flat, 1 = full boost"
+        },
+        "beats": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 256,
+          "description": "Fade to the new value over this many beats (0 = instant)"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck"
+      ]
+    }
+  },
+  {
+    "name": "set_filter",
+    "description": "Sweep a deck's filter: below 0 is low-pass (muffled), above 0 is high-pass (thin), 0 is off. Optionally fade over `beats`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "value": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1,
+          "description": "Filter: -1 = full cut, 0 = flat, 1 = full boost"
+        },
+        "beats": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 256,
+          "description": "Fade to the new value over this many beats (0 = instant)"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck",
+        "value"
+      ]
+    }
+  },
+  {
+    "name": "set_volume",
+    "description": "Set a deck's channel fader (0-1), optionally fading over `beats`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "beats": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 256,
+          "description": "Fade to the new value over this many beats (0 = instant)"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck",
+        "value"
+      ]
+    }
+  },
+  {
+    "name": "set_crossfader",
+    "description": "Move the crossfader: 0 = only deck A, 0.5 = both, 1 = only deck B. Optionally fade over `beats`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "beats": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 256,
+          "description": "Fade to the new value over this many beats (0 = instant)"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "value"
+      ]
+    }
+  },
+  {
+    "name": "set_fx",
+    "description": "Set a deck's beat-synced effect: type (Echo, Reverb, Flanger, Phaser, HPF, LPF), length in beats (0.25, 0.5, 1, 2, 4), depth 0-1, on/off.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "Echo",
+            "Reverb",
+            "Flanger",
+            "Phaser",
+            "HPF",
+            "LPF"
+          ]
+        },
+        "beats": {
+          "type": "number",
+          "enum": [
+            0.25,
+            0.5,
+            1,
+            2,
+            4
+          ],
+          "description": "One of 0.25, 0.5, 1, 2, 4"
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck"
+      ]
+    }
+  },
+  {
+    "name": "echo_out",
+    "description": "Echo out a group of a deck's stems (vocals, instrumental or all): on = they leave the mix and ring out in time (e.g. echo out vocals before a drop); on:false brings them back. get_state shows each deck's echo_out.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "stems": {
+          "type": "string",
+          "enum": [
+            "vocals",
+            "instrumental",
+            "all"
+          ]
+        },
+        "on": {
+          "type": "boolean",
+          "description": "Default true"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck",
+        "stems"
+      ]
+    }
+  },
+  {
+    "name": "reset_deck",
+    "description": "Put a deck's sound back to neutral: all stems on at full level, EQ/filter/gain flat, fader up, echo and effect off, loop released. Stops fades on its controls.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "at": {
+          "description": "When to act, on the beat grid of the playing deck: \"now\" (default), \"next_beat\", \"next_bar\", \"next_phrase\" (next 8-bar boundary), {\"bar\": N} (bar number as shown on the waveform), or {\"in_beats\": N}.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "now",
+                "next_beat",
+                "next_bar",
+                "next_phrase"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "in_beats": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "in_beats"
+              ]
+            }
+          ]
+        },
+        "clock": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Which deck's beat grid times `at` (default: this deck if playing, else the playing deck). Must be playing."
+        }
+      },
+      "required": [
+        "deck"
+      ]
+    }
+  },
+  {
+    "name": "blend",
+    "description": "Mix from the playing deck into the other deck in one call: loads project_id onto the free deck if given, preps it (reset, seek to mix_in_bar/section, sync on) and schedules the whole transition on the outgoing deck's beat grid as one plan. Transition style: \"blend\" = stem swap (drums in, then bass swap at half way, then melody, then vocals as the old vocals echo out); \"fade\" = volume crossfade; \"rise\" = high-pass build on the old track, the new one drops in at the end; \"melt\" = low-pass the old track while the new one fades up; \"slam\" = hard cut on the beat with an echo tail; \"auto\" = pick from key and tempo fit. start: \"next_phrase\" (default), \"next_bar\", \"mix_out\" (the last 8-bar phrase that still fits before the song ends) or {\"bar\": N}. Returns the plan (id, start and end bars); cancel_scheduled {plan} stops it. Fails up front if the song is too short for it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "project_id": {
+          "type": "string",
+          "description": "Song to load onto the free deck first (optional if it is already loaded)"
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "blend",
+            "fade",
+            "rise",
+            "melt",
+            "slam"
+          ]
+        },
+        "bars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "description": "Transition length in bars (default 16; ignored by slam)"
+        },
+        "start": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "next_bar",
+                "next_phrase",
+                "mix_out"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "bar"
+              ]
+            }
+          ]
+        },
+        "mix_in_bar": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Bar of the incoming song to start from (default 1)"
+        },
+        "mix_in_section": {
+          "type": "string",
+          "description": "Or start the incoming song at the first section with this name"
+        },
+        "use_saved": {
+          "type": "boolean",
+          "description": "Use the saved transition for this pair if there is one (default true; a given style overrides it)"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "run_plan",
+    "description": "Schedule several tool calls as one plan, all timed now against the same beat grid: [{\"tool\": \"set_stems\", \"args\": {\"deck\": \"B\", \"mute\": {\"bass\": false}, \"at\": {\"bar\": 65}}}, ...]. Every step is checked before anything is scheduled; steps without `at` run straight away, in order. cancel_scheduled {plan} cancels the rest. Use blend for standard transitions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "properties": {
+              "tool": {
+                "type": "string"
+              },
+              "args": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "tool"
+            ]
+          }
+        }
+      },
+      "required": [
+        "steps"
+      ]
+    }
+  },
+  {
+    "name": "wait_until",
+    "description": "Wait (up to timeout_sec, max 120) until something happens, then return a short state: a deck reaches a bar, a section starts, a deck has bars_left bars to go, a plan finishes, the user answers the Up next card, or seconds pass. Use instead of polling get_state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "bar": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "section": {
+          "type": "string"
+        },
+        "bars_left": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plan": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "up_next_response": {
+          "type": "boolean"
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 120
+        },
+        "timeout_sec": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 120
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "suggest_next",
+    "description": "Rank songs from the library to play after a deck's song (default: the playing deck), by key (Camelot wheel) and tempo (half/double time allowed), skipping songs already loaded or played this session. Each result has a score, reason, recommended transition style and data-quality flags.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deck": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "include_played": {
+          "type": "boolean"
+        },
+        "include_mashups": {
+          "type": "boolean"
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "plan_set",
+    "description": "Order songs into a set so each transition fits by key and tempo (like a smart reorder). Default: every single (non-mashup) song in the library.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 60
+        },
+        "first": {
+          "type": "string",
+          "description": "project_id to start with"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "show_up_next",
+    "description": "Show the Up next card (bottom right of the Mix page) with a song, why it fits, and a countdown bar. The user can press Mix in, Load or dismiss; read their choice with wait_until {up_next_response: true} or get_state.up_next. auto_mix: true also loads it and schedules a blend at the outgoing song's mix-out point (the card counts down to it; dismissing cancels it).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "description": "One short line the user sees, e.g. \"Same key, +2% tempo, keeps the energy up\""
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "blend",
+            "fade",
+            "rise",
+            "melt",
+            "slam"
+          ]
+        },
+        "bars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "auto_mix": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "description": "Deck A or B"
+        }
+      },
+      "required": [
+        "project_id"
+      ]
+    }
+  },
+  {
+    "name": "hide_up_next",
+    "description": "Take the Up next card down (cancels its scheduled blend, if any).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "auto_suggest",
+    "description": "Turn the automatic Up next suggestion on or off (when one song is playing with under 90 s left, the page suggests the best next song itself).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "on"
+      ]
+    }
+  },
+  {
+    "name": "edit_transition",
+    "description": "Change a scheduled blend before it starts: style, length in bars, start bar on the outgoing song, or the incoming song's start bar. Replaces the plan (new id returned). The transition editor on the Mix page uses this too.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "blend",
+            "fade",
+            "rise",
+            "melt",
+            "slam"
+          ]
+        },
+        "bars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "start_bar": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mix_in_bar": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "plan"
+      ]
+    }
+  },
+  {
+    "name": "save_transition",
+    "description": "Save a transition for a pair of songs so blend replays it the same way (style, length, start bar, incoming start bar). With no arguments it saves the last finished blend. blend uses a saved transition automatically unless given a style.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from_project": {
+          "type": "string"
+        },
+        "to_project": {
+          "type": "string"
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "blend",
+            "fade",
+            "rise",
+            "melt",
+            "slam"
+          ]
+        },
+        "bars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "start_bar": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Bar of the outgoing song where the transition starts"
+        },
+        "mix_in_bar": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "list_transitions",
+    "description": "List saved transitions (newest first).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "delete_transition",
+    "description": "Forget the saved transition for a pair of songs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from_project": {
+          "type": "string"
+        },
+        "to_project": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_project",
+        "to_project"
+      ]
+    }
+  },
+  {
+    "name": "queue",
+    "description": "Read or change the Auto DJ queue (songs it plays next, in order). set replaces it, add appends; order \"smart\" reorders by key and tempo from the playing song, \"shuffle\" randomises. When the queue is empty Auto DJ picks the best suggestion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "set": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100
+        },
+        "add": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100
+        },
+        "remove": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100
+        },
+        "clear": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "string",
+          "enum": [
+            "as_given",
+            "smart",
+            "shuffle"
+          ]
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "auto_dj",
+    "description": "Turn Auto DJ on or off. On: about 100 s before the playing song ends it takes the next song from the queue (or the best suggestion), shows it on the Up next card and blends into it at the mix-out point, using a saved transition for the pair if there is one. The user can dismiss the card to skip that song. If nothing is playing, it starts the first queued (or loaded) song on deck A.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "blend",
+            "fade",
+            "rise",
+            "melt",
+            "slam"
+          ]
+        },
+        "bars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        }
+      },
+      "required": [
+        "on"
+      ]
+    }
+  },
+  {
+    "name": "cancel_scheduled",
+    "description": "Cancel scheduled actions: one action by id, a whole plan by plan id, or (with neither) everything including running fades and plans.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "plan": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "list_tools",
+    "description": "List these tools with their input schemas.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  }
+]
